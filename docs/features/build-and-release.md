@@ -42,7 +42,7 @@ flowchart LR
 | Secret | `NPM_TOKEN` (repository secret, optional) | Otherwise npm trusted publishing (OIDC); with neither the npm step warns and the release still succeeds (`release.yml:127-151`) |
 | Hook | `.githooks/pre-commit` | `cargo fmt --check` and `cargo clippy -D warnings`, when `core.hooksPath` is `.githooks` |
 
-Toolchain: Rust `1.100.0` with `rust-src` (`rust-toolchain.toml`),
+Toolchain: Rust `1.101.0` with `rust-src` (`rust-toolchain.toml`),
 wasm-bindgen-cli `0.2.130`, binaryen `version_123`, Node 22, mold for
 native links (`ci.yml:21-50`). The threads variants rebuild std with
 `-Zbuild-std` under `RUSTC_BOOTSTRAP=1` (`scripts/build.sh:68-75`).
