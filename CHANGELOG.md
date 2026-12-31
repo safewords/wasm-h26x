@@ -10,6 +10,8 @@ A release is a `v*` tag matching the version in `package.json` and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-30
+
 ### Fixed
 
 - **`HlsH26xVideo` no longer asks for a failing segment for ever.** It asked
