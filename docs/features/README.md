@@ -14,9 +14,9 @@ wasm sits wasm-av1's ESM JavaScript layer, renamed: loader and feature
 detection, a `Decoder` wrapper, a decode Worker, WebGL and 2D renderers,
 `H26xPlayer` and `HlsH26xVideo`. It is a library, not a service: nothing
 deploys. A `v*` tag builds and publishes `@safewords/wasm-h26x` to npm and
-to a GitHub Release; as of `bb70073` (0.1.0) there is no tag and no
-consumer. `pkg/` holds CI's build of `fee6ad6` (0.1.1), committed by hand
-(`bb569e0`). Pushing `main` only runs CI.
+to a GitHub Release; npm publishing waits on credentials, so the
+releases so far are on GitHub only. `pkg/` holds CI's build of `dbe3028`
+(0.1.2), committed by hand. Pushing `main` only runs CI.
 
 What is new against wasm-av1 is in the Rust: `src/units.rs` finds
 access-unit boundaries and decides which pictures are output, so that each
@@ -107,7 +107,7 @@ Worker protocol, the HLS layer.
 | JS API & Worker | `H26xPlayer.load()` in Worker mode polls `src.info` (`js/player.js:126`, `133-138`); if the Worker rejects the source `info` never arrives and `load()` never settles. | Medium |
 | Variants & threading | **A thread Worker that never starts, or traps, hangs the decoder and every reset of it.** rivet-h26x's pool waits, when dropped, for each worker body it asked for to return (rivet-h26x `src/threading.rs:336-356`), so after a failed Worker (`js/thread-worker.js:19-25`, `src/threads.rs:159-166`) a flush, a new source or `free` blocks the decode Worker for good. Only the console says so. | Medium |
 | Variants & threading | **WebKit runs out of memory after many threads-build instances in one page.** Each instance has its own shared memory declared with a 1 GiB maximum (`scripts/build.sh:62`). In one WebKit page, after about 36 such instances had been created and their Workers terminated, `new WebAssembly.Memory` failed with out of memory for every later one, and single-threaded instances in the same page ran at about two thirds of their rate; a fresh page was fine ([`../performance.md`](../performance.md)). Reuse one decoder (`flush()` / `setSource()`) rather than make one per video. | Medium |
-| Variants & threading | `test/browser.mjs` is not in CI (Playwright is not installed there). It was last run on 2026-11-15 at `69fe490` (v0.1.0), against CI's build of `4c72771` in `pkg/` (`3b0ab49`): 33/33 combinations in each of Chromium, Firefox and WebKit (Playwright 1.62.1). A regression in a browser shows up only when somebody runs it. | Medium |
+| Variants & threading | `test/browser.mjs` is not in CI (Playwright is not installed there). It was last run on 2026-12-30, against CI's build of `dbe3028` (0.1.2): 33 of 33 in Chrome (`--browsers chromium`), and every combination but the live push also in Firefox 162 and in Safari on iOS 27.3 (Simulator), driven by a page that runs the same combinations by itself. A regression in a browser shows up only when somebody runs it. | Medium |
 | Input sources | **A switch to the other codec is not handled.** A segment of the other codec resets the core (`src/decoder.rs:402-406`): frames decoded and not in the ring are lost, and the old codec's units still queued go to the new codec's decoder. `variantForBandwidth` does not keep to one codec (`js/hls.js:257-266`). | Low |
 | Frames & rendering | **WebGL draws frames above 8 bits through RGBA.** They are converted in wasm on the CPU every frame and reach the GPU as 8-bit (`js/render.js:165-171`); in a Worker both the planes and the RGBA are copied and posted (`js/worker.js:69-72`). | Low |
 | Decoder core | **`units_in_flight` is an upper bound with threads.** It counts every pending pts (`src/core.rs:260-266`), including pictures that only more input or the end can release, and pts that lost their picture. The decode Worker re-polls every 4 ms while it is not 0 (`js/worker.js:82-87`): on a live stream waiting for input, until input comes; after a lost picture, until the source ends. | Low |

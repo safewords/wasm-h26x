@@ -131,5 +131,5 @@ decoder (`flush()` / `setSource()`) rather than make one per video.
 
 ## Size
 
-See the README: 2.48 MB baseline, 2.78 MB SIMD (797 / 893 KB gzip); most
+See the README: 2.48 MB baseline, 2.78 MB SIMD (798 / 890 KB gzip); most
 of it is the container demuxers.

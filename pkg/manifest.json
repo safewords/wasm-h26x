@@ -1,15 +1,15 @@
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "core": "rivet-h26x",
-  "h26x": "918d54ee256a55bcd73c5b7254af6ff5f8a7f44b",
-  "rivet": "918d54ee256a55bcd73c5b7254af6ff5f8a7f44b",
+  "h26x": "2b41ce2522e4de7a6d03c39deca4a6dc6466c1a5",
+  "rivet": "2b41ce2522e4de7a6d03c39deca4a6dc6466c1a5",
   "profile": "release",
   "features": "default",
   "threadWorker": "thread-worker.js",
   "variants": {
-    "baseline": { "wasm": "baseline/wasm_h26x_bg.wasm", "js": "baseline/wasm_h26x.js", "bytes": 2482288 },
-    "simd": { "wasm": "simd/wasm_h26x_bg.wasm", "js": "simd/wasm_h26x.js", "bytes": 2783463 },
-    "threads": { "wasm": "threads/wasm_h26x_bg.wasm", "js": "threads/wasm_h26x.js", "bytes": 2502542 },
-    "simd-threads": { "wasm": "simd-threads/wasm_h26x_bg.wasm", "js": "simd-threads/wasm_h26x.js", "bytes": 2805865 }
+    "baseline": { "wasm": "baseline/wasm_h26x_bg.wasm", "js": "baseline/wasm_h26x.js", "bytes": 2481709 },
+    "simd": { "wasm": "simd/wasm_h26x_bg.wasm", "js": "simd/wasm_h26x.js", "bytes": 2782640 },
+    "threads": { "wasm": "threads/wasm_h26x_bg.wasm", "js": "threads/wasm_h26x.js", "bytes": 2525310 },
+    "simd-threads": { "wasm": "simd-threads/wasm_h26x_bg.wasm", "js": "simd-threads/wasm_h26x.js", "bytes": 2828073 }
   }
 }

@@ -51,17 +51,17 @@ defects.
 ## What you get
 
 ```
-pkg/baseline/wasm_h26x_bg.wasm      post-MVP wasm                     2.48 MB (797 KB gzip)
-pkg/simd/wasm_h26x_bg.wasm          + simd128 kernels                 2.78 MB (893 KB gzip)
-pkg/threads/wasm_h26x_bg.wasm       baseline + atomics/shared memory  2.50 MB (805 KB gzip)
-pkg/simd-threads/wasm_h26x_bg.wasm  simd + atomics/shared memory      2.81 MB (902 KB gzip)
+pkg/baseline/wasm_h26x_bg.wasm      post-MVP wasm                     2.48 MB (798 KB gzip)
+pkg/simd/wasm_h26x_bg.wasm          + simd128 kernels                 2.78 MB (890 KB gzip)
+pkg/threads/wasm_h26x_bg.wasm       baseline + atomics/shared memory  2.53 MB (807 KB gzip)
+pkg/simd-threads/wasm_h26x_bg.wasm  simd + atomics/shared memory      2.83 MB (900 KB gzip)
 pkg/thread-worker.js               the Worker each decoder thread runs in
 js/                                ESM wrapper: loader + feature detection, Decoder, WebGL/2D renderers, Worker, H26xPlayer, HlsH26xVideo
 ```
 
-Those sizes are CI's build of `fee6ad6` (0.1.1) with `wasm-opt -O3` (2026-11-15,
-rivet `f5d350e`), which is what `pkg/` holds (`pkg/manifest.json` has the
-bytes and the rivet-h26x and rivet revisions; gzip is `gzip -9`). They are
+Those sizes are CI's build of `dbe3028` (0.1.2) with `wasm-opt -O3` (2026-12-30,
+rivet `2b41ce2`), which is what `pkg/` holds (`pkg/manifest.json` has the
+bytes and the rivet-h26x and rivet revisions; gzip is `gzip -9`). 0.1.1's were
 86 to 92 KB (30 KB gzipped) larger than `2e79fa0`'s on rivet-h26x
 `a26393e`: the code rivet-h26x's decoder gained (screen content coding,
 data partitioning, the parameter-set extensions) and the generic code it
