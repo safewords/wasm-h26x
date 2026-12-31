@@ -13,9 +13,8 @@ pull-style API (itself ported from GoogleChromeLabs/wasm-av1). On top of the
 wasm sits wasm-av1's ESM JavaScript layer, renamed: loader and feature
 detection, a `Decoder` wrapper, a decode Worker, WebGL and 2D renderers,
 `H26xPlayer` and `HlsH26xVideo`. It is a library, not a service: nothing
-deploys. A `v*` tag builds and publishes `@safewords/wasm-h26x` to npm and
-to a GitHub Release; npm publishing waits on credentials, so the
-releases so far are on GitHub only. `pkg/` holds CI's build of `dbe3028`
+deploys. A `v*` tag builds `@safewords/wasm-h26x` and publishes it as a
+GitHub Release; publishing to npm is switched off for now. `pkg/` holds CI's build of `dbe3028`
 (0.1.2), committed by hand. Pushing `main` only runs CI.
 
 What is new against wasm-av1 is in the Rust: `src/units.rs` finds

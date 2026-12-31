@@ -1,6 +1,6 @@
 # Build, tests and release
 
-> **Status:** PARTIAL — the build, the tests and both workflows are in place, CI passed on `dbe3028`, and `pkg/` holds CI's build of it; v0.1.2 is tagged from there (v0.1.1 from `fee6ad6`, v0.1.0 from `69fe490`) (npm publishing waits on credentials: see release.yml), the committed `pkg/` is replaced by hand so it can trail `main` by a commit, and `scripts/build.sh` does not run on a stock macOS.
+> **Status:** PARTIAL — the build, the tests and both workflows are in place, CI passed on `dbe3028`, and `pkg/` holds CI's build of it; v0.1.2 is tagged from there (v0.1.1 from `fee6ad6`, v0.1.0 from `69fe490`) (on GitHub only: npm publishing is switched off, see release.yml), the committed `pkg/` is replaced by hand so it can trail `main` by a commit, and `scripts/build.sh` does not run on a stock macOS.
 > **Owners (code):** `scripts/build.sh`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `package.json`, `Cargo.toml`, `rust-toolchain.toml`, `tests/`, `test/`, `scripts/`
 > **Related docs:** [variants-and-threading.md](./variants-and-threading.md), [`../performance.md`](../performance.md), [`../rivet.md`](../rivet.md)
 > **Last verified against code:** 2026-11-15 @ `bb70073`
@@ -13,18 +13,17 @@ wasm-opt into `pkg/`; between the two, the threads variants go through
 the script), which works around a WebKit bug
 ([variants-and-threading.md](./variants-and-threading.md)). CI proves the
 decoder on every push to `main`; a `v*` tag builds the tag, tests it, and
-publishes `@safewords/wasm-h26x` to npm and to a GitHub Release. `pkg/` is
+publishes `@safewords/wasm-h26x` as a GitHub Release. `pkg/` is
 committed so that a git dependency carries the wasm; it is CI's build,
 committed by hand. All of it is wasm-av1's, renamed (`616be49`). Nothing
-here deploys a service, and as of `bb70073` there is no tag, no release
-and no consumer.
+here deploys a service.
 
 ```mermaid
 flowchart LR
   push[push to main] --> ci[ci.yml: fmt, clippy, cargo test,<br/>wasm tests, build.sh, node tests,<br/>npm publish --dry-run]
   tag[tag v*] --> rel[release.yml: build.sh, tests]
   rel --> gh[GitHub Release<br/>.tgz, pkg .zip, SHA256SUMS]
-  rel --> npm[npm @safewords/wasm-h26x<br/>provenance]
+  rel --> npm[npm @safewords/wasm-h26x<br/>provenance<br/>switched off for now]
   ci -. artifact pkg/, committed by hand .-> pkgdir[pkg/ in main]
   rivet[(rivet main<br/>rivet-h26x, rivet-container)] -. Cargo.lock .-> ci
 ```
@@ -39,7 +38,8 @@ flowchart LR
 | npm | `build`, `test`, `test:node`, `test:browser`, `bench`, `bench:browser`, `serve` | `package.json:56-64` |
 | Workflow | `ci.yml` | `push` to `main`, `workflow_dispatch` (`.github/workflows/ci.yml:12-19`); `docs/**` and `**/*.md` are paths-ignored, so a docs-only push runs nothing |
 | Workflow | `release.yml` | `push` of `v*` tags, or `workflow_dispatch` with a tag (`.github/workflows/release.yml:25-32`) |
-| Secret | `NPM_TOKEN` (repository secret, optional) | Otherwise npm trusted publishing (OIDC); with neither the npm step warns and the release still succeeds (`release.yml:127-151`) |
+| Variable | `PUBLISH_TO_NPM` (repository variable, not set) | `true` runs the npm step. Off since 2026-12-30: releases are on GitHub only (`release.yml`, "publish to npm") |
+| Secret | `NPM_TOKEN` (repository secret, optional) | For that step; otherwise npm trusted publishing (OIDC), and with neither it warns and the release still succeeds |
 | Hook | `.githooks/pre-commit` | `cargo fmt --check` and `cargo clippy -D warnings`, when `core.hooksPath` is `.githooks` |
 
 Toolchain: Rust `1.101.0` with `rust-src` (`rust-toolchain.toml`),
@@ -100,9 +100,9 @@ rivet-h26x `3ec8b66` gave every committed fixture's `.md5` byte for byte.
 versions (`55-63`), builds, runs `cargo test` and the Node tests, `npm
 pack`s, zips `pkg/`, writes `SHA256SUMS` and release notes with the
 rivet-h26x and rivet revisions, creates or updates the GitHub Release, and
-publishes to npm unless that version already exists. To release: bump
-both versions (0.1.0 today), tag `vX.Y.Z`, push the tag. The first npm
-publish needs `NPM_TOKEN` or a publish by hand, since trusted publishing
+publishes to npm, when `PUBLISH_TO_NPM` is on, unless that version already
+exists. To release: bump both versions, tag `vX.Y.Z`, push the tag. The
+first npm publish needs `NPM_TOKEN` or a publish by hand, since trusted publishing
 needs the package to exist (`release.yml:13-19`).
 
 ### Edge cases & gotchas
