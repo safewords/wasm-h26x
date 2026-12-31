@@ -10,6 +10,16 @@ A release is a `v*` tag matching the version in `package.json` and
 
 ## [Unreleased]
 
+### Fixed
+
+- **`HlsH26xVideo` no longer asks for a failing segment for ever.** It asked
+  again every 250 ms for as long as the page was open, and nothing told the
+  page that playback was over. It now waits 0.5, 1, 2, 4 and 8 s between
+  tries, then gives up. Errors passed to `onerror` for a segment carry
+  `error.fatal`: `false` while it still tries, `true` once when it stops.
+  A seek, a switch to another variant or `start()` makes it ask again, and a
+  failure that arrives after a seek or a switch is no longer reported.
+
 ### Changed
 
 - rivet-h26x and rivet-container move to rivet's current `main`; rivet-h26x's

@@ -3,7 +3,7 @@
 > **Status:** PARTIAL — wasm-av1's player and HLS layer, unchanged but for the decoder; an H.264 CMAF ladder plays and switches rung in Chromium, Firefox and WebKit, but no H.265 ladder has been played through it.
 > **Owners (code):** `js/player.js`, `js/hls.js`, `demo/index.html`
 > **Related docs:** [js-api-and-worker.md](./js-api-and-worker.md), [input-sources.md](./input-sources.md), [frames-and-rendering.md](./frames-and-rendering.md), [`../integration.md`](../integration.md)
-> **Last verified against code:** 2026-11-15 @ `bb70073`
+> **Last verified against code:** 2026-12-30 over `f6579b8` (segment retries and `error.fatal`); 2026-11-15 @ `bb70073`
 
 ## Overview
 
@@ -11,7 +11,7 @@
 a `requestAnimationFrame` loop that shows frames at `pts × timeBase`, drops
 late ones, decodes within a per-tick budget, and measures stutter. It is a
 reference for an integration, not a full player: no audio, no seek UI.
-`HlsH26xVideo` (`js/hls.js:192-463`) builds on it for the case a site has
+`HlsH26xVideo` (`js/hls.js:198-498`) builds on it for the case a site has
 when the browser cannot decode the video rendition itself (H.265 in
 Firefox and on machines without hardware HEVC, H.264 in builds without the
 licensed decoder): keep the `<video>` for the audio rendition and the
@@ -36,10 +36,10 @@ flowchart LR
 | Class | Members | Notes |
 |---|---|---|
 | `H26xPlayer(canvas, opts)` | `init`, `load(bytes)`, `openStream({timeBase})`, `pushAccessUnit` (alias `pushTemporalUnit`), `endOfStream`, `play`, `pause`, `stop`, `destroy`, `stats`, `onstate/onstats/onerror` | Options: `renderer`, `worker`, `workerUrl`, `variant`, `threads` (number or `'auto'`), `baseUrl`, `maxBuffered`, `codec`, `decodeBudgetMs` (8), `fallbackFps` (24), `clock` (`js/player.js:29-51`) |
-| `HlsH26xVideo(canvas, opts)` | `loadMaster`, `selectVariant(v, {at})`, `variantForBandwidth`, `start`, `stop`, `seek`, `destroy`, `stats`, `onvariant/onerror` | Adds `clock` (required), `fetchBytes`, `fetchText`, `prefetchSeconds` (8), `maxBuffered` (16), `bandwidthEstimate` (`js/hls.js:193-203`) |
+| `HlsH26xVideo(canvas, opts)` | `loadMaster`, `selectVariant(v, {at})`, `variantForBandwidth`, `start`, `stop`, `seek`, `destroy`, `stats`, `onvariant/onerror` | Adds `clock` (required), `fetchBytes`, `fetchText`, `prefetchSeconds` (8), `maxBuffered` (16), `bandwidthEstimate` (`js/hls.js:199-209`) |
 | Helpers | `parseMaster` (variants carry `h26x` and `codec`), `parseMediaPlaylist`, `h26xCodecOf`, `isH26xCodecs`, `BandwidthEstimator`, `resolveThreads` | `js/hls.js:46-56`, `62`, `105`, `140-171`, `js/player.js:20-26` |
 
-`stats` (`js/player.js:64-81`, plus `js/hls.js:239-248`): frames shown,
+`stats` (`js/player.js:64-81`, plus `js/hls.js:252-261`): frames shown,
 dropped and late, stalls and stall time, decode and draw ms, fps,
 buffered, variant, simd, threads, renderer, draw path, decoder counters
 (`accessUnitsIn`, …), bandwidth, buffer ahead, slow fetches, rung in
@@ -64,11 +64,11 @@ an elementary stream without VUI timing plays at `fallbackFps`.
    whether it is H.264 or H.265 (`h26xCodecOf`, `js/hls.js:46-51`).
 2. `selectVariant` fetches the media playlist and its `EXT-X-MAP` init
    segment, opens the player in push mode and starts `_pump`.
-3. `_pump` (`js/hls.js:424-462`) keeps segments pushed `prefetchSeconds`
-   ahead of the clock, every 250 ms (`js/hls.js:385`) and after each event, feeding the
+3. `_pump` (`js/hls.js:456-497`) keeps segments pushed `prefetchSeconds`
+   ahead of the clock, every 250 ms (`js/hls.js:400`) and after each event, feeding the
    bandwidth estimator (two EWMAs, the lower wins) and counting slow
    fetches.
-4. A later `selectVariant` with `at: 'boundary'` (`js/hls.js:325-377`) finds
+4. A later `selectVariant` with `at: 'boundary'` (`js/hls.js:338-391`) finds
    the next segment boundary the decoder has not reached in
    segment-aligned playlists and calls `switchStream`, up to three
    attempts, then falls back to a hard switch (`flush` and refill, a
@@ -91,25 +91,34 @@ superseded.
   the first segment after each of them loses its leading (RASL) pictures,
   and the canvas holds a frame for that long.
 - **Mixed-codec ladders.** `variantForBandwidth` picks among every H.264
-  and H.265 variant (`js/hls.js:257-266`), and a boundary switch to the
+  and H.265 variant (`js/hls.js:270-279`), and a boundary switch to the
   other codec is not handled by the decoder
   ([input-sources.md](./input-sources.md)). Pass `variants` filtered to
   one codec.
 - Playlist support is what CMAF VOD ladders use: no byte ranges, no live
   or LL-HLS, no encryption (`js/hls.js:22-23`).
-- A segment fetch or push that fails is reported through `onerror` and
-  retried on the next pump tick, indefinitely.
+- **A segment that fails is asked for six times in all.** `_segmentFailed`
+  (`js/hls.js:446-453`) waits 0.5, 1, 2, 4 and 8 s between them, to the next
+  250 ms tick, and reports every failure through `onerror` with `error.fatal`
+  set: `false` while it still tries, `true` once, 15.5 s after the first
+  failure, when it has given up. A push the decoder refuses counts the same
+  as a fetch. A segment that arrives starts the count again; so do a seek and
+  a switch to another rung, and a failure of what they left behind is not
+  reported. After giving up, only `seek`, a variant switch or `start()` makes
+  it ask again. Until 0.1.1 it asked every 250 ms for as long as the page was
+  open, and no error said that playback would not come back.
 - **Boundary choice drifts late.** `_switchAtBoundary` finds the decoding
   segment by summing pushed samples until they exceed
-  `stats.decoder.accessUnitsIn` (`js/hls.js:343-349`). That counter is
+  `stats.decoder.accessUnitsIn` (`js/hls.js:356-362`). That counter is
   never reset by a flush and `_pushed` is capped at 64 entries
-  (`js/hls.js:449`), so after a seek or a long playback the sum never
+  (`js/hls.js:482`), so after a seek or a long playback the sum never
   exceeds it and the boundary chosen is the first segment not yet pushed.
   The switch still works; it takes effect up to `prefetchSeconds` later
   than it could.
 - With B-pictures the decoder's last frames of a VOD stream come out only
   after `endOfStream()`, which `_pump` sends once the last segment of an
-  `EXT-X-ENDLIST` playlist is pushed (`js/hls.js:454-456`).- Choosing a rung is the caller's job: `variantForBandwidth` gives the
+  `EXT-X-ENDLIST` playlist is pushed (`js/hls.js:488-490`).
+- Choosing a rung is the caller's job: `variantForBandwidth` gives the
   network side; [`../integration.md`](../integration.md) describes
   combining it with stutter stats.
 
@@ -132,4 +141,3 @@ superseded.
 | H.265 CMAF ladder in the browser matrix | The H.265 HLS path is untested | A second rung next to `testdata/cmaf-hevc` and a master playlist; combos like the H.264 ones | Proposed |
 | Keep to the playing codec | Mixed ladders switch safely | `variantForBandwidth` filters by `this.variant.codec` unless told otherwise | Proposed |
 | Count decoded units per source | Boundary switches as early as possible after a seek | Compare with samples decoded since the last reset, not lifetime `accessUnitsIn` | Proposed |
-| Retry back-off | Fewer requests to a failing origin | Exponential delay on repeated segment errors | Proposed |

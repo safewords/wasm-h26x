@@ -114,7 +114,7 @@ Worker protocol, the HLS layer.
 | Decoder core | **Output lags input**, with one thread too: a picture leaves only after the next one begins and when the reorder buffer lets it, and with threads a few units later still. A caller that stops calling `run()` at `STARVED` loses the frames in flight until it feeds more or ends the stream. | Low |
 | Build & release | The committed `pkg/` is replaced only from CI's build, by hand, after the source commit that changes it (`bb569e0` holds CI's build of `fee6ad6`). Between the two a `github:safewords/wasm-h26x#main` consumer gets the previous wasm with the new JS. CI's "does the committed `pkg/` match" step is a warning only (`ci.yml:101-103`). | Low |
 | Build & release | `scripts/build.sh` does not run on a stock macOS (checked 2026-11-15): GNU-only sed expressions (`:48`, `:50`), empty arrays under `set -u` on bash 3.2 (`:75`), GNU `stat -c %s` (`:144`). | Low |
-| Player & HLS | `_switchAtBoundary` locates the decoding segment by comparing cumulative pushed samples with `stats.decoder.accessUnitsIn`, which is never reset by a flush and counts past the 64-entry `_pushed` window (`js/hls.js:343-349`, `449`). After a seek or 64 segments, a boundary switch lands after everything already pushed: correct, but up to `prefetchSeconds` late. | Low |
+| Player & HLS | `_switchAtBoundary` locates the decoding segment by comparing cumulative pushed samples with `stats.decoder.accessUnitsIn`, which is never reset by a flush and counts past the 64-entry `_pushed` window (`js/hls.js:356-362`, `482`). After a seek or 64 segments, a boundary switch lands after everything already pushed: correct, but up to `prefetchSeconds` late. | Low |
 
 Checked from wasm-av1's table and **not** carried over:
 

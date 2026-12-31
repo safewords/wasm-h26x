@@ -142,7 +142,7 @@ sequenceDiagram
   which resets the core: frames decoded and not yet in the ring are lost,
   and the units of the old codec still queued before the boundary are then
   fed to the new codec's decoder. `HlsH26xVideo.variantForBandwidth` does
-  not keep to one codec (`js/hls.js:257-266`). A ladder that mixes H.264
+  not keep to one codec (`js/hls.js:270-279`). A ladder that mixes H.264
   and H.265 rungs should be given to it one codec at a time.
 - `setInitSegment` and `pushSegment` switch to push mode **keeping** queued
   and decoded frames if already in push mode; from an elementary-stream or
